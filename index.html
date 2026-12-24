@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>AIの言葉 β版</title>
+<meta name="description" content="AIが言葉を数値で扱うしくみを、6つの短い課題と会話で体験するアプリ。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#121212"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AIの言葉"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:400;font-display:swap;src:url(fonts/Regular.woff2) format("woff2")}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:700;font-display:swap;src:url(fonts/Bold.woff2) format("woff2")}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:900;font-display:swap;src:url(fonts/Black.woff2) format("woff2")}
+
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#f1f4f5);--soft:light-dark(#4d5a63,#a9b6bd);--pan:light-dark(#e3ecf0,#1b2930);--red:light-dark(#c8100a,#ff7a70);--blue:light-dark(#24607d,#7cc3e4);--btn:#c8100a;--a:var(--red);--b:var(--blue)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#bar{background:#121212;color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;padding:0 max(16px,calc((100vw - 900px)/2));flex:none}
+#bar strong{font-weight:900;font-size:17px;padding:6px 0;margin-right:auto}#bar small{background:var(--btn);padding:1px 7px;border-radius:3px;font-size:13px;margin-left:6px}
+#bar nav{display:flex;gap:16px}#bar nav a{color:#fff;text-decoration:none;font-weight:700;font-size:15px;min-height:44px;display:flex;align-items:center;border-bottom:4px solid transparent;border-top:4px solid transparent}#bar nav a[aria-current]{border-bottom-color:#ff5a50}
+.view{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+#play{overflow:hidden;font-size:16px;line-height:1.55}
+#voice{padding:clamp(20px,4vw,40px) max(16px,calc((100vw - 760px)/2))}#voice h1{font-size:clamp(28px,6vw,42px);line-height:1.2;font-weight:900;margin:0 0 12px;word-break:auto-phrase}#voice h2{font-size:20px;margin:28px 0 6px;font-weight:900;border-top:2px solid var(--ink);padding-top:14px}
+#voice p,#voice li{max-width:38em;margin:0 0 12px}#voice ul{padding-left:1.3em;margin:0}#voice a{color:var(--blue)}
+#voice label{display:block;font-weight:700;margin-bottom:16px}#voice textarea,#voice select{display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;font-size:16px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);padding:10px;min-height:48px}
+#voice button{font-family:inherit;font-weight:700;font-size:17px;min-height:48px;padding:8px 20px;border:0;border-radius:4px;background:var(--btn);color:#fff;cursor:pointer;align-self:flex-start}
+#voice>*{flex:none}#course>header,#course>nav{flex:none}#course>section{flex:1 0 auto}#copied{min-height:1.7em;font-weight:700}
+#course{
+
+header,section,nav{padding-inline:max(16px,calc((100vw - 760px)/2))}
+header{padding-block:12px;border-bottom:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between}
+header b{font-size:18px;font-weight:900}
+#dots{display:flex;gap:4px}#dots button{min-width:40px;min-height:44px;border:0;background:none;color:var(--soft);font-family:inherit;font-weight:700;font-size:16px;line-height:1;border-bottom:4px solid var(--pan);cursor:pointer}
+#dots .done{border-color:var(--blue);color:var(--ink)}#dots [aria-current]{border-color:var(--btn);color:var(--ink)}
+section{padding-block:clamp(20px,4vw,40px);flex:1}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.2;font-weight:900;margin:0 0 12px;word-break:auto-phrase;line-break:strict}.big{word-break:auto-phrase}
+p{margin:0 0 14px;max-width:38em}
+.play{background:var(--pan);margin:20px calc(-1*max(0px,min(24px,(100vw - 760px)/2)));padding:20px;border-radius:4px}
+.play>:last-child{margin-bottom:0}
+canvas{display:block;width:100%;height:64px;image-rendering:pixelated;margin:4px 0 12px}
+.big{font-size:clamp(28px,7vw,40px);font-weight:900;line-height:1.25;margin:0 0 8px}
+.n{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+#nums{max-height:170px;overflow:auto}
+label{display:block;font-weight:700;font-size:15px;margin-bottom:12px}
+select{display:block;font:inherit;font-size:18px;min-height:48px;width:min(100%,280px);border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);padding:0 10px}
+input[type=range]{display:block;width:100%;height:44px;accent-color:var(--btn)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.btn{font-family:inherit;font-weight:700;font-size:17px;line-height:1.2;min-height:48px;padding:8px 18px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}.go{background:var(--btn);border-color:var(--btn);color:#fff}
+
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:10px;align-items:center;margin-bottom:8px;font-weight:700}
+.bar i{display:block;height:22px;background:var(--blue);min-width:2px}.bar.hit i{background:var(--btn)}.bar span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+.know{border-top:2px solid var(--ink);padding-top:14px}.know h2{font-size:20px;margin:0 0 6px;font-weight:900}
+nav{padding-block:14px 24px;display:flex;justify-content:space-between;gap:10px}
+ol{padding-left:1.4em;max-width:38em}li{margin-bottom:10px}a{color:var(--blue)}
+@media(max-width:480px){.bar{grid-template-columns:8.2em minmax(0,1fr) 2.6em;gap:8px;font-size:14px}}
+}
+#play{header,main,footer{padding-inline:max(16px,calc((100vw - 900px)/2))}
+header{padding-block:14px 10px;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;border-bottom:2px solid var(--ink)}
+h1{font-size:clamp(23px,5vw,32px);line-height:1.1;font-weight:900;margin:0;flex:1 0 auto}
+label{display:flex;align-items:center;gap:8px;font-size:14px;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--btn)}
+input[type=range]{width:110px;accent-color:var(--btn)}
+output{font-variant-numeric:tabular-nums;min-width:3em}
+main{flex:1;overflow-y:auto;padding-block:16px}
+details{font-size:14px;color:var(--soft);margin-bottom:16px}summary{cursor:pointer;min-height:32px}
+details p{margin:4px 0;max-width:44em}
+.m{margin:0 0 22px;width:88%}.m.b{margin-left:auto}
+.m h2{font-size:14px;margin:0 0 4px;color:var(--a)}.m.b h2{color:var(--b)}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px}.w>b{font-size:14px}.w .all{max-height:120px}
+canvas{display:block;width:100%;height:26px;image-rendering:pixelated}
+.n{font-size:14px;font-variant-numeric:tabular-nums;color:var(--soft);margin:3px 0 0}
+.n button{all:unset;cursor:pointer;text-decoration:underline;color:var(--ink);padding:6px 0;white-space:nowrap}
+.all{font-size:13px;max-height:180px;overflow:auto;background:var(--pan);padding:10px;font-variant-numeric:tabular-nums}
+.t{font-size:26px;font-weight:900;margin:0 0 6px;line-height:1.3}.t small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.bad{color:var(--a)}
+.hide .t{display:none}
+footer{background:var(--pan);padding-block:10px 14px}
+button{font-family:inherit;font-weight:700;font-size:15px;line-height:1;min-height:44px;border:0;border-radius:4px;padding:0 14px;cursor:pointer;background:var(--bg);color:var(--ink);flex:none}
+form{display:flex;flex-wrap:wrap;gap:8px}
+select{width:100%;font:inherit;min-height:44px;border:2px solid var(--ink);border-radius:4px;padding:0 8px;background:var(--bg);color:var(--ink)}.s{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;width:100%}.s label{display:block;font-size:13px;min-height:0}@media(max-width:560px){header{padding-block:8px 4px}.s{gap:4px 6px}.s select{appearance:none;padding:0 6px}form button{padding:0 8px;font-size:14px}#msg{margin:2px 0 0}}
+#send{background:var(--btn);color:#fff}
+
+.o{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;width:100%}.o label{min-height:44px}.o select{width:auto;min-width:78px}
+select:disabled{opacity:.4}#pre{font-size:19px;font-weight:900;margin:0;width:100%;line-height:1.3}
+@media(max-width:560px){.o{gap:0 10px;flex-wrap:nowrap}.o label{gap:5px;white-space:nowrap}.o select{min-width:62px}#pre{font-size:17px}}
+#mode{width:auto;min-width:0}
+#sug{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}.o.j{flex-wrap:wrap;gap:6px 10px}.o.j select{min-width:112px}#sug:has(+form #mk[open]){display:none}#sug button{border:2px solid var(--ink);font-size:16px}
+#mk{width:100%;margin:0;color:var(--ink)}#mk summary{font-weight:700;min-height:44px;line-height:44px}.k{display:flex;flex-wrap:wrap;gap:8px}
+footer{max-height:72%;overflow-y:auto;flex:none}
+
+header{padding-block:4px}.note{font-size:14px;margin:0 0 6px;color:var(--soft)}
+}
+/* スマホの切り欠きと下部バーを避ける */
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#bar{padding-top:env(safe-area-inset-top)}
+#play footer{padding-bottom:max(14px,env(safe-area-inset-bottom))}#course>nav{padding-bottom:max(24px,env(safe-area-inset-bottom))}#voice{padding-bottom:max(32px,env(safe-area-inset-bottom))}
+button,a,select,summary{touch-action:manipulation}
+#add{background:var(--pan);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px max(16px,calc((100vw - 760px)/2));flex:none;font-size:15px;line-height:1.5}#add p{margin:0;flex:1 1 220px}
+#add button{font-family:inherit;font-weight:700;font-size:15px;min-height:44px;padding:0 14px;border-radius:4px;border:0;background:var(--btn);color:#fff}#add #no{background:none;color:var(--ink);border:2px solid var(--ink)}
+</style></head><body>
+<div id="bar"><strong>AIの言葉<small>β版</small></strong><nav aria-label="画面"><a href="#course">入門コース</a><a href="#play">自由に会話</a><a href="#voice">感想</a></nav></div>
+<div id="add" hidden><p id="how"></p><button id="yes" type="button" hidden>追加する</button><button id="no" type="button">閉じる</button></div>
+<div class="view" id="course">
+<header><b>入門コース</b><div id="dots" role="group" aria-label="課題を選ぶ"></div></header>
+
+<section data-s><h1>AIは、言葉を数値で見ている</h1>
+<p>AIに「犬」と入力しても、AIの中で計算されるのは文字ではなく数値です。言葉を選んで、数値に変えてみましょう。</p>
+<div class="play"><label>言葉<select id="w1"></select></label>
+<canvas id="c1" role="img" aria-label="300個の数値の縞模様"></canvas>
+<p class="n">縞の1本が数値1個。赤はプラス、青はマイナス、濃いほど大きい値です。</p>
+<div class="n" id="nums" tabindex="0"></div></div>
+<div class="know"><h2>わかったこと</h2><p>このコースでは、1つの言葉を300個の数値で表します。本物のAIの学習で作られた数値で、人が1つずつ決めたものではありません。1個だけ見ても、意味は読み取れません。</p></div></section>
+
+<section data-s><h1>「犬」に数値が近いのは？</h1>
+<p>数値の並びを比べると、言葉どうしの近さがわかります。まず予想してください。</p>
+<div class="play"><div class="row" id="q2"></div><div id="r2" hidden><p id="a2"></p><div id="b2"></div></div></div>
+<div id="k2" hidden><div class="know"><h2>わかったこと</h2><p>使われ方の似た言葉は、数値も近くなります。1に近いほど似ています。</p></div>
+<div class="play"><label>ほかの言葉でも試す<select id="w2"></select></label><div id="n2"></div></div></div></section>
+
+<section data-s><h1>「大きい」に近いのは、反対の言葉？</h1>
+<p>「小さい」は「大きい」の反対です。では、数値は近いでしょうか、遠いでしょうか。</p>
+<div class="play"><div class="row" id="q3"></div><div id="r3" hidden><p id="a3"></p><div id="b3"></div></div></div>
+<div id="k3" hidden class="know"><h2>わかったこと</h2><p>「＿＿犬」「＿＿家」の空欄には、「大きい」も「小さい」も入ります。同じような場所で使われるので、数値も近くなります。</p><p>数値の近さは「意味が同じ」ではなく、<strong>「使われ方が似ている」</strong>という印です。</p></div></section>
+
+<section data-s><h1>数値が乱れると、聞き間違える</h1>
+<p>言葉を数値で送る途中に、乱れ（ノイズ）を混ぜます。相手は、届いた数値にいちばん近い言葉を探します。聞き間違えるまで、つまみを右へ動かしてください。</p>
+<div class="play"><label>送る言葉<select id="w4"></select></label>
+<label>乱れの大きさ：<output id="o4"></output><input type="range" id="z4" min="0" max="20" step="0.5" value="0"></label>
+<canvas id="c4" role="img" aria-label="届いた数値の縞模様"></canvas>
+<p class="big" id="t4" role="status"></p><div id="b4"></div>
+<div class="row" style="margin-top:14px"><button class="btn" id="re4">乱れ方を変える</button></div></div>
+<div class="know"><h2>わかったこと</h2><p>少し乱れても、言葉は正しく伝わります。300個の数値が全体で1つの言葉を表しているので、一部がずれても近さが残るからです。乱れが大きすぎると、別の言葉に間違えます。</p></div></section>
+
+<section data-s><h1>文は、部品を並べて作る</h1>
+<p>「走らなかった？」は1つの言葉に見えますが、いくつかの部品に分けられます。部品を足したり外したりしてみましょう。</p>
+<div class="play"><div class="row" id="p5"></div><p class="big" id="t5" role="status"></p><div id="s5"></div><p class="n" id="m5"></p></div>
+<div class="know"><h2>わかったこと</h2><p>AIも、文をこのような細かい部品（トークン）に分けて、数値にします。分け方はAIごとに違います。「走らない」のように形を整える部分は、このコースでは人が書いた決まりを使っています。</p></div></section>
+
+<section data-s><h1>わかっていなくても、返事はできる</h1>
+<p>この機械は、選んだ言葉に数値が近い言葉を探して、決まった文に入れるだけです。いくつか話しかけてください。</p>
+<div class="play"><label>話しかける言葉<select id="w6"></select></label><p class="big" id="t6" role="status"></p>
+<p><strong>この機械は、言葉の意味をわかっていると思いますか？</strong></p><div class="row" id="q6"></div><p id="a6" role="status" hidden></p></div>
+<div class="know" id="k6" hidden><h2>わかったこと</h2><p>もっともらしい返事は、理解している証拠にはなりません。</p>
+<p>ChatGPTやClaudeのような対話AIは、この機械よりはるかに複雑で、文全体の流れも計算しています。それでも、自然な文で間違えることがあります。何をもって「理解」と呼ぶかは、専門家の間でも意見が分かれています。</p>
+<p><strong>大切なことは、文の自然さで信じず、出どころを確かめましょう。</strong></p></div></section>
+
+<section data-s><h1>おつかれさまでした</h1>
+<p>6つの課題で見てきたことです。</p>
+<ol><li>AIは、言葉を数値に変えて計算する。</li><li>使われ方の似た言葉は、数値も近い。</li><li>反対の言葉も、使われ方が似ていれば近い。</li><li>少しの乱れなら伝わるが、大きいと間違える。</li><li>文は、小さな部品に分けて数値にする。</li><li>自然な返事でも、正しいとは限らない。</li></ol>
+<div class="play"><p><strong>だれかに話すなら、どれを伝えますか？</strong></p><p>1つ選んで、自分の言葉で説明してみてください。説明できれば、しっかり身についています。</p></div>
+<p>もっと試したい人は、<a href="#play">自由に会話</a>で、数値をやり取りする会話を試せます。よければ<a href="#voice">感想</a>も聞かせてください。</p>
+</section>
+
+<nav><button class="btn" id="back">戻る</button><button class="btn go" id="next">次へ</button></nav>
+</div>
+<div class="view" id="play" hidden>
+<header><label>モード<select id="mode"><option value="ai">AIから話しかける</option><option value="me">自分から話す</option></select></label>
+<label><input type="checkbox" id="tr" checked>翻訳を見る</label>
+<label>ノイズ<input type="range" id="noise" min="0" max="8" step="0.5" value="0"><output id="nv">0倍</output></label></header>
+<main id="log"><p class="note">近い言葉の連想と、人が書いた決まりで返事をする試作です。本物の対話AIではありません。</p><details><summary>しくみと、本物のAIとの違い</summary>
+<p>縞模様の1本が数値1個です。赤はプラス、青はマイナス、濃いほど大きな値。1語につき300個の数値で送られます。接続語を使うと、文を最大4つまでつなげられます。「走らなかった？」は「走る＋ない＋た＋か」の4語、1,200個です。</p>
+<p>受け取った側は、どの語が時間・形容詞・主語・助詞・場所・目的語・述語・文末なのかを知っていて、それぞれいちばん近い言葉を探して解読します。</p>
+<p>質問には、相性の決まりと、それまでの会話で出た内容をもとに答えます。どちらでも決まらないときは、約7割で「うん」、約3割で「ううん」をランダムに選びます。質問でない文には、主語・形容詞・時間・述語のどれかを変えて返すか、反対のことを言うか、欠けている情報をたずねます。候補は、数値の近さで順位をつけて選びます。</p>
+<p>「AIから話しかける」では、AIが毎回質問します。会話に出た言葉か、「あなた」についての新しい話題から選びます。答えの候補は、質問に合う言葉を述語に近い順に出したものです。</p>
+<p>「雨が降ると、花が咲く」のような原因と結果の組み合わせも手書きです。「から・と」は結果、「けれど」は反対のこと、「て」は続けてすることをつなぎます。</p>
+<p>主語が省略されたら、前の文の主語を引き継ぎます。</p>
+<p>「本は読むもので、飲むものではない」のような言葉の相性と文法は、手書きで与えた決まりです。数値から自動で出たものではありません。対話AIは、こうした決まりも大量の文章から学びます。</p>
+<p>ノイズは、送る途中で数値を乱します。倍率は、元の数値の平均的な大きさに対する乱れの大きさです。</p>
+</details><div id="list"><p>数値を読み込んでいます…</p></div></main>
+<footer><div id="sug" aria-label="答えの候補"></div><form id="f"><details id="mk"><summary>自分で文を作る</summary><div class="k"><p id="pre" role="status"></p><div class="s"><label>時間<select id="ti"></select></label><label>形容詞<select id="as"></select></label><label>主語<select id="su"></select></label><label>助詞<select id="pa"></select></label><label>場所<select id="pl"></select></label><label>形容詞<select id="ao"></select></label><label>目的語<select id="ob"></select></label><label>述語<select id="pr"></select></label></div><div class="o"><label>文頭<select id="ye"></select></label><label><input type="checkbox" id="past">過去</label><label><input type="checkbox" id="neg">否定</label><label><input type="checkbox" id="ask">質問</label></div><div class="o j"><label>つなぐ言葉<select id="cj"></select></label><button type="button" id="join">つないで次の文へ</button><button type="button" id="undo">1つ戻す</button></div><button id="send">数値で送る</button><button type="button" id="plain">全部なしに</button></div></details><button type="button" id="skip">別の質問にする</button><button type="button" id="auto">AIで続ける</button><button type="button" id="reset">最初から</button></form>
+</footer>
+</div>
+<div class="view" id="voice" hidden><h1>使ってみて、どうでしたか？</h1>
+<p>β版をよくするための質問です。答えたいものだけで大丈夫です。</p>
+<label>何がわかりましたか？<textarea id="v1" rows="3"></textarea></label>
+<label>AIへの見方は変わりましたか？<select id="v2"><option value="">選んでください</option><option>大きく変わった</option><option>少し変わった</option><option>変わらない</option></select></label>
+<label>わかりにくかったところはどこですか？<select id="v3"><option value="">選んでください</option><option>特になし</option><option>課題1（数値に変える）</option><option>課題2（近い言葉）</option><option>課題3（反対の言葉）</option><option>課題4（乱れ）</option><option>課題5（文の部品）</option><option>課題6（返事）</option><option>自由に会話</option></select></label>
+<label>誰かに見せたいと思いましたか？<select id="v4"><option value="">選んでください</option><option>はい</option><option>いいえ</option><option>わからない</option></select></label>
+<label>困ったこと、直してほしいこと<textarea id="v5" rows="3"></textarea></label>
+<button id="copy" type="button">感想をコピーする</button><p id="copied" role="status"></p>
+<p>感想は自動では送られません。コピーして、このアプリを教えてくれた人にメールやメッセージで送ってください。</p>
+<label id="vl" hidden>感想の文章<textarea id="vt" rows="9" readonly></textarea></label>
+<h2>このアプリについて</h2>
+<ul><li>試作中のβ版です。予告なく内容が変わることがあります。</li><li>個人が作った教材で、名前の出てくるAIの会社が作ったものではありません。</li><li>入力した内容は、アプリの作者に送られません。一度開けば、通信がなくても使えます。コースの進み具合と感想の下書きだけが、お使いのブラウザに保存されます。</li><li>数値の出典：<a href="https://github.com/explosion/spacy-models">spaCy ja_core_news_md 3.7.0</a>。元のベクトルは<a href="https://github.com/WorksApplications/chiVe">chiVe</a>（Works Applications、Apache-2.0）。</li><li>変更点：一部の言葉だけを抜き出し、小数第4位に丸めました。「あなた」には「貴方」の数値を使っています。抜き出した数値データは、元と同じ<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">CC BY-SA 4.0</a>で提供します。</li></ul></div>
+<script>window.App={};{
+const $=i=>document.getElementById(i),D=300,S=[...document.querySelectorAll('[data-s]')],N=S.length;
+let W=[],V=[],step=0,seen=[],ans={},noise=[],parts={ない:true,た:true,か:true},max=0;
+const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
+const dot=(a,b)=>{let s=0;for(let i=0;i<D;i++)s+=a[i]*b[i];return s},cos=(a,b)=>dot(a,b)/Math.sqrt(dot(a,a)*dot(b,b));
+const id=w=>W.indexOf(w),sim=(a,b)=>cos(V[id(a)],V[id(b)]),fmt=n=>(n<0?'\u2060−\u2060':'')+Math.abs(n).toFixed(4),HID=['ない','た','か'];
+const rank=v=>W.map((w,i)=>[w,cos(v,V[i])]).filter(e=>!HID.includes(e[0])).sort((a,b)=>b[1]-a[1]);
+function paint(c,x){c.width=D;c.height=1;const g=c.getContext('2d'),im=g.createImageData(D,1),mx=Math.max(...x.map(Math.abs));
+  x.forEach((n,i)=>{const p=Math.pow(Math.abs(n)/mx,.7),t=n>0?[227,18,11]:[30,110,160];for(let k=0;k<3;k++)im.data[i*4+k]=255+(t[k]-255)*p;im.data[i*4+3]=255});g.putImageData(im,0,0)}
+function bars(box,l,hit){box.replaceChildren(...l.map(([w,s])=>{const b=el('div','bar'+(w===hit?' hit':'')),i=el('i');i.style.width=Math.max(0,s)*100+'%';const t=el('span');t.append(i);b.append(el('span','',w),t,el('span','',s.toFixed(2)));return b}))}
+// 課題1
+function d1(){const v=Array.from(V[id($('w1').value)]);paint($('c1'),v);$('nums').textContent=v.map(fmt).join(', ')}
+// 課題2・3：予想してから答えを見る
+const Q={2:{o:['猫','冷蔵庫','橋'],right:'猫',show:()=>bars($('b2'),['猫','冷蔵庫','橋'].map(w=>['犬と'+w,sim('犬',w)]),'犬と猫'),say:g=>(g==='猫'?'予想どおりです。':'予想とは違いました。')+'いちばん近いのは「猫」です。'},
+ 3:{o:['近い','遠い'],right:'近い',show:()=>bars($('b3'),[['大きい','小さい'],['長い','短い'],['夏','冬'],['朝','夜'],['大きい','甘い']].map(([a,b])=>[a+'と'+b,sim(a,b)]),'大きいと小さい'),say:g=>(g==='近い'?'予想どおり、':'意外ですが、')+'反対の言葉なのに近い数値です。「大きいと甘い」と比べてみてください。'}};
+function quiz(n){const q=Q[n],g=ans[n];$('q'+n).replaceChildren(...q.o.map(o=>{const b=el('button','btn',o);b.setAttribute('aria-pressed',g===o);b.onclick=()=>{ans[n]=o;quiz(n);save()};return b}));
+  $('r'+n).hidden=$('k'+n).hidden=!g;if(g){$('a'+n).textContent=q.say(g);q.show()}}
+function d2(){const w=$('w2').value;bars($('n2'),rank(V[id(w)]).filter(e=>e[0]!==w).slice(0,5))}
+// 課題4：同じ乱れ方のまま、大きさだけを変える
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random()),shake=()=>noise=Array.from({length:D},gauss);
+function d4(){const w=$('w4').value,z=+$('z4').value,v=V[id(w)],r=Math.sqrt(dot(v,v)/D),x=Array.from(v,(n,i)=>n+noise[i]*z*r),l=rank(x).slice(0,3),ok=l[0][0]===w;
+  $('o4').textContent=z+'倍';paint($('c4'),x);$('t4').textContent=ok?`「${w}」と伝わった`:`「${w}」が「${l[0][0]}」に聞こえた`;$('t4').style.color=ok?'':'var(--red)';bars($('b4'),l,ok?w:'')}
+// 課題5
+const FORM={'':'走る','ない':'走らない','た':'走った','ないた':'走らなかった'};
+function d5(){const on=['走る',...HID.filter(p=>parts[p])];$('p5').replaceChildren(...[['ない','ない（否定）'],['た','た（過去）'],['か','か（質問）']].map(([p,t])=>{const b=el('button','btn',t);b.setAttribute('aria-pressed',parts[p]);b.onclick=()=>{parts[p]=!parts[p];d5();save()};return b}));
+  $('t5').textContent=FORM[(parts.ない?'ない':'')+(parts.た?'た':'')]+(parts.か?'？':'。');
+  $('s5').replaceChildren(...on.flatMap(w=>{const c=el('canvas');c.style.height='30px';paint(c,Array.from(V[id(w)]));c.setAttribute('aria-hidden','true');return[el('strong','',w),c]}));
+  $('m5').textContent=`${on.length}つの部品 × 300個 ＝ ${(on.length*300).toLocaleString()}個の数値`}
+// 課題6
+function d6(){const w=$('w6').value,l=rank(V[id(w)]).filter(e=>e[0]!==w);$('t6').textContent=`「${w}」ですね。「${l[0][0]}」や「${l[1][0]}」のことも思い浮かびます。`}
+const A6={わかっている:'そう感じるほど、自然に見えたのかもしれません。でも、この機械がしたのは、近い数値を2つ選んで決まった文に入れたことだけです。',わかっていない:'そうですね。この機械がしたのは、近い数値を2つ選んで決まった文に入れたことだけです。',まだわからない:'迷うのは自然です。この機械がしたのは、近い数値を2つ選んで決まった文に入れたことだけです。'};
+function q6(){$('q6').replaceChildren(...Object.keys(A6).map(o=>{const b=el('button','btn',o);b.setAttribute('aria-pressed',ans[6]===o);b.onclick=()=>{ans[6]=o;q6();save()};return b}));$('a6').hidden=$('k6').hidden=!ans[6];$('a6').textContent=A6[ans[6]]||''}
+// 移動と保存
+const state=()=>({step,max,ans,parts,w:['w1','w2','w4','w6'].map(i=>$(i).value),z:$('z4').value});
+function save(){try{localStorage.setItem('ai-kotoba-course',JSON.stringify(state()))}catch(e){}}
+function go(n,focus){step=Math.max(0,Math.min(N-1,n));max=Math.max(max,step);S.forEach((s,i)=>s.hidden=i!==step);
+  $('dots').replaceChildren(...S.map((_,i)=>{const b=el('button',i<max?'done':'',i<N-1?i+1:'終');b.setAttribute('aria-label',i<N-1?`課題${i+1}`:'まとめ');if(i===step)b.setAttribute('aria-current','step');b.onclick=()=>go(i,true);return b}));
+  $('back').style.visibility=step?'':'hidden';$('next').textContent=step===N-1?'最初からやり直す':step===N-2?'まとめへ':'次の課題へ';
+  if(focus){$('course').scrollTop=0;const h=S[step].querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true})}save()}
+$('back').onclick=()=>go(step-1,true);
+$('next').onclick=()=>{if(step===N-1){ans={};max=0;$('z4').value=0;parts={ない:true,た:true,か:true};all();go(0,true)}else go(step+1,true)};
+function all(){d1();quiz(2);quiz(3);d2();d4();d5();d6();q6()}
+for(const [i,f] of [['w1',d1],['w2',d2],['w4',d4],['w6',d6]])$(i).onchange=()=>{f();save()};
+$('z4').oninput=d4;$('z4').onchange=save;$('re4').onclick=()=>{shake();d4()};
+const boot=async st=>{S.forEach((s,i)=>s.hidden=i>0);try{const j=await(await fetch('vectors.json')).json(),b=atob(j.v),q=new Int16Array(Uint8Array.from(b,c=>c.charCodeAt(0)).buffer);
+  W=j.w;V=W.map((_,i)=>Float32Array.from(q.subarray(i*D,i*D+D),n=>n/1e4));shake();
+  if(!st?.w)try{st=JSON.parse(localStorage.getItem('ai-kotoba-course'))}catch(e){}
+  ['犬','音楽','猫','悲しい'].forEach((w,k)=>{const s=$(['w1','w2','w4','w6'][k]);s.append(...W.filter(x=>!HID.includes(x)).map(x=>el('option','',x)));s.value=st?.w&&W.includes(st.w[k])?st.w[k]:w});
+  if(st?.w){ans=st.ans||{};parts=st.parts||parts;$('z4').value=st.z;max=st.max||0;step=st.step||0}
+  all();go(step)}catch(e){console.error(e);$('nums').textContent='数値を読み込めませんでした。ページを開き直してください。'}};
+window.App.course={state,boot};
+}</script>
+<script>{
+const $=i=>document.getElementById(i),D=300,R=Math.random;
+let W=[],V=[],C=[],SIM=[],F=[],ADJ={},TR={},PEOPLE=new Set(),CAUSE=[],pend=[],log=[],L={},USER,AI;const P={},X={};
+// 番号は A（人）から見た呼び方でそろえる。B（AI）が話すときは「私」と「あなた」を入れ替える
+const flip=(who,i)=>who==='b'?(i===USER?AI:i===AI?USER:i):i,pron=i=>i===USER||i===AI;
+const dot=(a,b)=>{let s=0;for(let i=0;i<D;i++)s+=a[i]*b[i];return s},cos=(a,b)=>dot(a,b)/Math.sqrt(dot(a,a)*dot(b,b)||1);
+const gauss=()=>Math.sqrt(-2*Math.log(1-R()))*Math.cos(2*Math.PI*R());
+const near=(v,ro)=>{let k=0,s=-2;for(const i of L[ro]){const c=cos(v,V[i]);if(c>s){s=c;k=i}}return[k,s]};
+const isQ=i=>i>=0&&(i===X.誰||i===X.何||i===X.どこ||i===X.いつ),key=f=>f.join();
+// ---- 活用：辞書形＋否定・過去 → 表示用の形（数値では「走る」「ない」「た」を別々に送る） ----
+const ICHI='食べる 見る 逃げる 枯れる 流れる'.split(' '),ROW={う:'わ',く:'か',ぐ:'が',す:'さ',つ:'た',ぬ:'な',ぶ:'ば',む:'ま',る:'ら'},TA={う:'った',つ:'った',る:'った',く:'いた',ぐ:'いだ',す:'した',ぬ:'んだ',ぶ:'んだ',む:'んだ'};
+function conj(v,n,t){const b=v.slice(0,-1),z=v.slice(-1),nai=t?'なかった':'ない';
+  if(z==='い')return n?b+'く'+nai:t?b+'かった':v;
+  if(!n&&!t)return v;
+  if(v.endsWith('する'))return v.slice(0,-2)+(n?'さ'+nai:'した');
+  if(v==='来る'||ICHI.includes(v))return b+(n?nai:'た');
+  return n?b+ROW[z]+nai:v==='行く'?'行った':b+TA[z]}
+// ---- 文 m={y:返事, f:[主語,場所,目的語,述語], d:[時間,主語の形容詞,目的語の形容詞], p:助詞, e:{n:否定,t:過去,q:質問}} ----
+const GO=['行く','帰る','来る','逃げる'];
+// 「だから」は元データにないため「だ」「から」の2語で送る
+const DAKARA=-2;
+const line=({y=-1,f,d,p,e,j=-1})=>[...(y===DAKARA?[[X.だ,'返事'],[X.から,'返事']]:[[y,'返事']]),[d[0]===X.いつ&&f[0]>=0?-1:d[0],'時間'],...(f[0]<0?[]:[[d[1],'形容詞',1],[f[0],'主語'],[p,'助詞',1],[d[0]===X.いつ?d[0]:-1,'時間']]),...(f[1]<0?[]:[[f[1],'場所'],[GO.includes(W[f[3]])?P.へ:P.で,'助詞']]),...(f[2]<0?[]:[[d[2],'形容詞',2],[f[2],'目的語'],[P.を,'助詞']]),[f[3],'述語'],[e.n?X.ない:-1,'文末'],[e.t?X.た:-1,'文末'],[e.q?X.か:-1,'文末'],[j,'接続']].filter(x=>x[0]>=0);
+// 「〜て」の形
+function te(v,n){const b=v.slice(0,-1);return n?conj(v,1,0).slice(0,-1)+'くて':v.endsWith('い')?b+'くて':conj(v,0,1).replace(/た$/,'て').replace(/だ$/,'で')}
+function say(l){const end=l.filter(x=>x[1]==='文末').map(x=>x[0]),j=l.find(x=>x[1]==='接続')?.[0];
+  return l.map(([i,ro])=>ro==='文末'?'':ro==='接続'?(i===X.て?'':W[i])+'、':ro==='述語'?j===X.て?te(W[i],end.includes(X.ない)):conj(W[i],end.includes(X.ない),end.includes(X.た)):W[i]+(ro==='返事'&&i!==X.だ||ro==='時間'&&i!==X.いつ?'、':'')).join('')+(j!=null?'':end.includes(X.か)?'？':'。')}
+const sayAll=l=>l.map(m=>say(line(m))).join('');
+// ---- 送信：言葉→数値（ノイズ込み）→相手が解読 ----
+function send(who,m){const z=+$('noise').value,prev=log[log.length-1],tied=prev&&prev.j>=0&&prev.who===who;
+  m={...m,e:{...m.e}};if(m.j>=0){m.e.q=false;if(m.j===X.て||m.j===X.と)m.e.t=false}else if([...m.f,m.d[0]].some(isQ))m.e.q=true;
+  const ws=line({...m,f:[flip(who,m.f[0]),...m.f.slice(1)]}).map(([id,ro,n])=>{const r=Math.sqrt(dot(V[id],V[id])/D),x=Array.from(V[id],a=>+(a+(z?gauss()*z*r:0)).toFixed(4)),[got,sim]=near(x,ro);return{id,ro,n,x,got,sim}});
+  const g=(ro,n)=>ws.find(w=>w.ro===ro&&w.n===n)?.got??-1,end=ws.filter(w=>w.ro==='文末').map(w=>w.got),h=[flip(who,g('主語')),g('場所'),g('目的語'),g('述語')];
+  // 省略の補い：主語がなければ前の話題の主語。質問への答えなら、場所や目的語も質問から補う
+  if(prev){const ph=prev.h;if(h[0]<0&&!isQ(ph[0]))h[0]=ph[0];if((prev.he.q||tied)&&h[3]===ph[3])for(const i of [1,2])if(h[i]<0&&!isQ(ph[i]))h[i]=ph[i]}
+  const j=ws.find(w=>w.ro==='接続')?.got??-1;log.push({who,ws,m,j,h,hd:[g('時間'),g('形容詞',1),g('形容詞',2)],he:{n:end.includes(X.ない),t:end.includes(X.た),q:end.includes(X.か)||h.some(isQ)||isQ(g('時間'))},p:g('助詞',1)});
+  // 「〜て」は、うしろの文の時（過去かどうか）に合わせる
+  for(let i=log.length-2;i>=0&&log[i].who===who&&log[i].j===X.て;i--)log[i].he.t=log[i+1].he.t}
+// ---- 候補選び：近い順の上位 n 個から1つ ----
+const pick=(l,sc,n)=>{const t=l.map(x=>[x,sc(x)]).sort((x,y)=>y[1]-x[1]).slice(0,n);return t.length?t[Math.floor(R()*t.length)][0]:null};
+const times=(f,t)=>L.時間.filter(x=>!isQ(x)&&!f.includes(x)&&f.every(i=>!TR[i]||TR[i].includes(x))&&(t?!['明日','毎日'].includes(W[x]):W[x]!=='昨日'));
+const adjs=(n,f)=>(ADJ[n]||[]).filter(a=>a!==f[3]);
+// 書かれていない要素(-1)と疑問詞は「何でもよい」とみなして、相性表を引く
+const fit=q=>F.filter(f=>f.every((x,i)=>q[i]<0||(isQ(q[i])?x>=0:x===q[i])));
+// ---- 質問への答え ----
+function answer(who,m){const q=m.h,e={n:false,t:m.he.t,q:false},[s,pl,ob,v]=q,no=[-1,-1,-1];
+  const facts=log.filter(o=>o!==m&&!o.he.q&&o.he.t===m.he.t&&o.h[3]===v&&q.every((x,i)=>x<0||isQ(x)||o.h[i]===x)).reverse();
+  if(q.some(isQ)||isQ(m.hd[0])){
+    const known=facts.filter(o=>!o.he.n),l=fit(q).filter(f=>!isQ(s)||PEOPLE.has(f[0])),sim=f=>f.reduce((t,x,i)=>t+(isQ(q[i])?SIM[x][v]:0),0);
+    if(isQ(m.hd[0])){const k=known.find(o=>o.hd[0]>=0),t=k?k.hd[0]:l.length?pick(times(q.filter(x=>x>=0&&!isQ(x)),m.he.t),t=>SIM[t][v],5):null;if(t!=null)return send(who,{f:[-1,-1,-1,v],d:[t,-1,-1],p:P.は,e})}
+    else{const i=[0,1,2].find(i=>isQ(q[i])),k=known.find(o=>o.h[i]>=0&&!isQ(o.h[i])),f=k?k.h:pick(l,sim,5);
+      if(f){const a=[-1,-1,-1,v];a[i]=f[i];const d=[...no];if(i===2&&R()<.4)d[2]=pick(adjs(f[2],f),a=>SIM[a][f[2]],4)??-1;return send(who,{f:a,d,p:P.が,e})}}
+    return send(who,{f:[-1,-1,-1,v],d:no,p:P.は,e:{...e,n:true}})}
+  const l=fit(q),yes=!l.length?false:facts.length?!facts[0].he.n:s===AI||R()<.7,a=[-1,-1,-1,v],d=[...no];
+  if(yes&&!facts.length&&s!==AI){const w=l.filter(f=>f[1]>=0);if(pl<0&&w.length&&R()<.45)a[1]=pick(w,f=>SIM[f[1]][v],5)[1];else if(R()<.4)d[0]=pick(times(q.filter(x=>x>=0),m.he.t),t=>SIM[t][v],4)??-1}
+  // 「うん」は質問の形に賛成、「ううん」は反対。否定の質問では向きが逆になる
+  send(who,{y:yes===!m.he.n?X.うん:X.ううん,f:a,d,p:P.は,e:{...e,n:!yes}})}
+// ---- 直前に送った文を、接続語でのばす：から・と＝結果／けれど＝反対のこと／て＝続けてすること ----
+const relink=(who,j,m)=>{const e=log.pop();send(who,{...e.m,j});send(who,m)};
+const effect=(h,ad)=>{const l=CAUSE.filter(c=>c[0][0]===h[0]&&c[0][3]===h[3]&&c[0][2]===h[2]&&(c[1]<0||c[1]===ad));return l.length?l[Math.floor(R()*l.length)]:null};
+const effM=(c,t)=>({f:c[2][0]===c[0][0]?[-1,...c[2].slice(1)]:c[2],d:[-1,-1,c[3]],p:P.が,e:{n:false,t,q:false}});
+function extend(who){const e=log[log.length-1],h=e.h,{n,t}=e.he,no=[-1,-1,-1],o=[],you=who==='a'?AI:USER;if(e.he.q||h[0]===you||h[0]===AI||h.some(isQ))return;
+  const v0=W[h[3]],near2=f=>SIM[f[3]][h[3]]+.4*(f[1]>=0&&f[1]===h[1]?1:0),used=new Set(log.slice(-4).map(m=>m.h[3])),c=n?null:effect(h,e.hd[2]);
+  if(c)for(let i=0;i<4;i++)o.push(()=>relink(who,t||R()<.5?X.から:X.と,effM(c,t)));
+  const oth=F.filter(f=>f[0]!==h[0]&&!pron(f[0])&&f[1]===h[1]&&f[2]===h[2]&&f[3]===h[3]);
+  const pv=log[log.length-2],but=e.m.y===X.けれど||pv&&pv.who===who&&pv.j===X.けれど; // 「けれど」は1つの発言に1回まで
+  if(!but&&oth.length)o.push(()=>{const f=pick(oth,f=>SIM[f[0]][h[0]],4);relink(who,X.けれど,{f:[f[0],-1,-1,f[3]],d:no,p:P.は,e:{n:!n,t,q:false}})});
+  const own=F.filter(f=>f[0]===h[0]&&!used.has(f[3])&&!W[f[3]].endsWith('い'));
+  if(own.length&&!v0.endsWith('い')){const mk=(j,neg)=>()=>{const f=pick(own,near2,6);relink(who,j,{f:[-1,f[1]===h[1]?-1:f[1],f[2],f[3]],d:no,p:P.は,e:{n:neg,t,q:false}})};if(!but&&R()<.6)o.push(mk(X.けれど,!n));if(!n)o.push(mk(X.て,false),mk(X.て,false))}
+  if(!o.length)return;o[Math.floor(R()*o.length)]();return 1}
+// ---- 返事：質問でない文は、ときどき2〜3文につなげる ----
+function reply(who0,qOnly){const was=log[log.length-1].he.q,ok=reply1(who0,qOnly);if(ok!==false&&!qOnly){const w=log[log.length-1].who;if(R()<(was?.25:.6)&&extend(w)&&R()<.3)extend(w)}return ok}
+function reply1(who0,qOnly){const last=log[log.length-1],who=who0||(last.who==='a'?'b':'a'),you=who==='a'?AI:USER,me=who==='a'?USER:AI;if(last.he.q)return answer(who,last);
+  const h=last.h,ld=last.hd,le=last.he,all=[...h,...ld].filter(i=>i>=0),no=[-1,-1,-1];
+  const said=new Set(log.map(m=>key(m.h))),recent=new Set(log.slice(-6).map(m=>m.h[0])),vs=new Set(log.slice(-4).map(m=>m.h[3])),recentT=new Set(log.slice(-3).map(m=>m.hd[0]));
+  const near1=x=>all.reduce((t,i)=>t+(i===x?0:SIM[x][i]),0)/all.length;
+  const sc=f=>{let t=0,n=0;f.forEach((a,i)=>{if(a>=0)h.forEach((b,j)=>{if(b>=0&&a!==b){const k=i===j?2:1;t+=SIM[a][b]*k;n+=k}})});let u=0,m=0;f.forEach((a,i)=>f.forEach((b,j)=>{if(i<j&&a>=0&&b>=0){u+=SIM[a][b];m++}}));return t/(n||1)+.5*u/m};
+  const fresh=f=>!said.has(key(f)),ok=f=>fresh(f)&&!pron(f[0])&&!recent.has(f[0])&&!vs.has(f[3]),same=f=>f[1]===h[1]&&f[2]===h[2]&&f[3]===h[3];
+  const tense=R()<(le.t?.75:.25),E=(n,t,q)=>({n,t,q});
+  const su=(f,k)=>R()<k?pick(adjs(f[0],f),a=>SIM[a][f[0]]+near1(a),4)??-1:-1,ob=(f,k)=>f[2]>=0&&R()<k?pick(adjs(f[2],f),a=>SIM[a][f[2]]+near1(a),4)??-1:-1,ti=(f,k,t)=>R()<k?pick(times(f,t).filter(x=>!recentT.has(x)),x=>near1(x)+SIM[x][f[3]],4)??-1:-1;
+  const keepT=f=>times(f,le.t).includes(ld[0])?ld[0]:-1,rich=R(),shape=f=>rich<.35?f[2]>=0&&f[1]<0:rich<.65?f[1]>=0&&f[2]<0:rich<.9?f[1]>=0&&f[2]>=0:true;
+  const go=(test,p,e,deco,y=()=>-1)=>()=>{const f=pick(F.filter(test),sc,5);if(!f)return;const d=deco(f);if(d[1]>=0&&d[1]===d[2])d[2]=-1;send(who,{y:y(),f,d,p:P[p],e});return 1};
+  const other=f=>fresh(f)&&!pron(f[0])&&f[0]!==h[0]&&!recent.has(f[0])&&same(f),mine=f=>fresh(f)&&f[0]===h[0]&&!vs.has(f[3]);
+  const plan={
+    も:go(other,'も',E(le.n,le.t,false),f=>[keepT(f),su(f,.3),adjs(f[2],f).includes(ld[2])?ld[2]:-1]),
+    対:go(other,'は',E(!le.n,le.t,false),()=>no,()=>R()<.7?X.けれど:-1),
+    // 相手の文が原因になる結果を続ける／原因と結果を新しく言う
+    だ:()=>{if(le.n)return;const c=effect(h,ld[2]);if(!c||said.has(key(c[2])))return;const m=effM(c,le.t);send(who,{...m,f:c[2],p:c[2][0]===h[0]?P.は:P.が,y:DAKARA});return 1},
+    因:()=>{const l=CAUSE.filter(c=>!pron(c[0][0])&&!recent.has(c[0][0])&&!said.has(key(c[0]))&&!said.has(key(c[2]))),c=pick(l,c=>sc(c[0])+sc(c[2]),12);if(!c)return;const t=tense;send(who,{f:c[0],d:[-1,-1,c[1]],p:P.が,e:E(false,t,false),j:t||R()<.5?X.から:X.と});send(who,effM(c,t));return 1},
+    も問:go(other,'も',E(le.n,le.t,true),()=>no),
+    形:()=>{if(h[0]===you||ld[1]<0||!F.some(f=>key(f)===key(h)))return;const a=pick(adjs(h[0],h).filter(a=>a!==ld[1]&&a!==ld[2]),a=>SIM[a][ld[1]],2);if(a==null)return;send(who,{f:h,d:[ld[0],a,ld[2]],p:P.も,e:le});return 1},
+    時:()=>{if(h[0]===you||ld[0]<0)return;const t=R()<.5?le.t:!le.t,f=pick(F.filter(f=>mine(f)&&times(f,t).some(x=>x!==ld[0])),sc,6);if(!f)return;send(who,{f,d:[pick(times(f,t).filter(x=>x!==ld[0]),x=>SIM[x][ld[0]],3),-1,ob(f,.4)],p:P.は,e:E(false,t,false)});return 1},
+    は:go(f=>h[0]!==you&&mine(f),'は',E(R()<.2,tense,false),f=>[ti(f,.3,tense),-1,ob(f,.5)],()=>R()<.35?X.そして:-1),
+    は問:go(f=>h[0]!==me&&mine(f),'は',E(R()<.15,tense,true),f=>[-1,-1,ob(f,.3)]),
+    引:go(f=>ok(f)&&((h[1]>=0&&f[1]===h[1])||(h[2]>=0&&f[2]===h[2])),'が',E(false,tense,false),f=>[ti(f,.4,tense),su(f,.45),ob(f,.45)]),
+    が:go(f=>ok(f)&&shape(f),'が',E(false,tense,false),f=>[ti(f,.55,tense),su(f,.55),ob(f,.5)]),
+    予:go(f=>fresh(f)&&!pron(f[0]),'が',E(false,tense,false),f=>[ti(f,.6,tense),su(f,.6),ob(f,.6)]),
+    // 相手に「あなたも〜？」とたずねる
+    君も:()=>{const f=[you,...h.slice(1)];if(pron(h[0])||said.has(key(f))||!F.some(g=>key(g)===key(f)))return;send(who,{f,d:no,p:P.も,e:E(false,le.t,true)});return 1},
+    // 疑問詞の質問：直前の文に欠けている要素をたずねる
+    疑:()=>{if(h[0]===me)return;const o=[],[s,a,b,v]=h;if(le.n){if(PEOPLE.has(s)&&fit([-1,a,b,v]).some(f=>PEOPLE.has(f[0])&&f[0]!==s))o.push([X.誰,-1,b,v])}
+      else{if(a<0&&fit([s,X.どこ,b,v]).length)o.push([s,X.どこ,b,v]);if(b<0&&!['飛ぶ','歩く','走る'].includes(W[v])&&fit([s,a,X.何,v]).length)o.push([s,a,X.何,v],[s,a,X.何,v]);if(ld[0]<0&&times(h,le.t).length>3)o.push([s,a,b,v,1])}
+      if(!o.length)return;const [x0,x1,x2,x3,w]=o[Math.floor(R()*o.length)],who0=x0===X.誰;send(who,{f:[!who0&&R()<.4?-1:x0,x1,x2,x3],d:[w?X.いつ:-1,-1,-1],p:who0?P.が:P.は,e:E(false,le.t,true)});return 1}};
+  const asked=log.slice(-3).filter(m=>m.he.q).length,top={も:'も',形:'も',対:'は',は:'は',時:'は'},qs=qOnly?[]:asked>1?[]:asked?['疑','は問']:['疑','疑','疑','も問','は問','は問'];
+  const kinds=(qOnly?['君も','君も','君も','疑','疑','疑','は問','も問']:['も','形','対','は','時','引','引','が','因','だ','だ','だ','だ',...qs]).filter(k=>!top[k]||P[top[k]]!==last.p).sort(()=>R()-.5);
+  for(const k of qOnly?kinds:[...kinds,'が','予'])if(plan[k]())return 1}
+// ---- AIから話しかける：相手（USER）への新しい質問 ----
+function topic(){const used=new Set(log.slice(-14).map(m=>m.h[3])),t=R()<.4,l=F.filter(f=>f[0]===USER&&!used.has(f[3])&&!['愛する','泣く'].includes(W[f[3]])),vs=[...new Set(l.map(f=>f[3]))],v=vs[Math.floor(R()*vs.length)],c=l.filter(f=>f[3]===v),f=[...c[Math.floor(R()*c.length)]],d=[-1,-1,-1],r=R();
+  if(R()<.22){const c=CAUSE.filter(c=>!pron(c[0][0])&&c[0][0]!==c[2][0]&&!log.some(m=>key(m.h)===key(c[2])));if(c.length){const x=c[Math.floor(R()*c.length)],m=effM(x,false);send('b',{f:x[0],d:[-1,-1,x[1]],p:P.が,e:{n:false,t:false,q:false},j:X.と});return send('b',{...m,e:{...m.e,q:true}})}}
+  if(f[2]>=0&&r<.45&&!['歩く','走る'].includes(W[v])){f[2]=X.何;f[1]=-1}else if(f[1]>=0&&r<.75){f[1]=X.どこ;if(R()<.5&&c.some(g=>g[2]<0))f[2]=-1}else if(r>.9)d[0]=X.いつ;else if(R()<.5)d[0]=pick(times(f,t),x=>SIM[x][v]+R()*.3,4)??-1;
+  send('b',{f,d,p:P.は,e:{n:false,t,q:true}})}
+// AIの番：聞かれていれば答え、そのうえで必ず質問する。同じ話題が続いたら話を変える
+function lead(){const last=log[log.length-1];if(!last)return topic();if(last.he.q)answer('b',last);
+  const run=log.slice(-6).filter(m=>m.h[3]===log[log.length-1].h[3]).length;if(run>=5||R()<.2||!reply('b',true))topic()}
+const ai=()=>$('mode').value==='ai',turn=()=>ai()?lead():reply();
+// ---- 表示 ----
+function paint(c,x){c.width=D;c.height=1;const g=c.getContext('2d'),im=g.createImageData(D,1),mx=Math.max(...x.map(Math.abs));
+  x.forEach((n,i)=>{const p=Math.pow(Math.abs(n)/mx,.7),t=n>0?[227,18,11]:[30,110,160];for(let k=0;k<3;k++)im.data[i*4+k]=255+(t[k]-255)*p;im.data[i*4+3]=255});g.putImageData(im,0,0)}
+const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
+const fmt=n=>(n<0?'−':'')+Math.abs(n).toFixed(4);
+function draw(){const box=$('list');box.replaceChildren();
+  const groups=[];log.forEach((m,i)=>{const b=log[i-1];if(b&&b.j>=0&&b.who===m.who)groups[groups.length-1].push(m);else groups.push([m])});
+  for(const G of groups){const m={who:G[0].who,ws:G.flatMap(x=>x.ws)},s=el('section','m '+m.who),g=el('div','g');s.append(el('h2','',m.who==='a'?'A（あなた）':'B（AI）'));
+    const sent=G.map(x=>say(x.ws.map(w=>[w.id,w.ro]))).join(''),heard=G.map(x=>say(x.ws.map(w=>[w.got,w.ro]))).join(''),ok=sent===heard,t=el('p','t'+(ok?'':' bad'),ok?sent:sent+' → '+heard);if(!ok)t.append(el('small','','聞き間違い'));s.append(t);
+    for(const w of m.ws){const d=el('div','w'),c=el('canvas'),n=el('p','n',fmt(w.x[0])+' … '),b=el('button','','全部');
+      c.setAttribute('role','img');c.setAttribute('aria-label',w.ro+'の300個の数値の縞模様');paint(c,w.x);b.type='button';
+      b.onclick=()=>{const o=d.querySelector('.all');if(o)o.remove();else n.after(el('div','all',w.x.map(fmt).join(', ')));b.textContent=o?'全部':'閉じる'};
+      n.append(b);d.append(el('b','',w.ro),c,n);g.append(d)}
+    s.append(g);box.append(s)}
+  suggest();$('log').scrollTop=log.length>2?1e9:0}
+// 相手の質問に対する答えの候補ボタン
+function suggest(){const m=log[log.length-1],o=[],no=[-1,-1,-1],p=P.が;$('skip').hidden=!ai();
+  if(m?.who==='b'&&m.he.q){const q=m.h,v=q[3],e={n:false,t:m.he.t,q:false},i=[0,1,2].find(i=>isQ(q[i])),mk=(f,d=no,x=e,y=-1)=>o.push({y,f,d,p,e:x});
+    if(isQ(m.hd[0])){let l=times(q.filter(x=>x>=0),e.t).sort((a,b)=>SIM[b][v]-SIM[a][v]).slice(0,4);l.forEach(t=>mk([-1,-1,-1,v],[t,-1,-1]))}
+    else if(i!=null){const l=[...new Set(fit(q).filter(f=>i||PEOPLE.has(f[0])).map(f=>f[i]))].sort((a,b)=>SIM[b][v]-SIM[a][v]).slice(0,4);l.forEach(x=>{const f=[-1,-1,-1,v];f[i]=x;mk(f)})}
+    else{mk([-1,-1,-1,v],no,{...e,n:m.he.n},X.うん);mk([-1,-1,-1,v],no,{...e,n:!m.he.n},X.ううん);
+      // 長い答え：「〜けれど、…」
+      const f=F.filter(f=>f[0]===q[0]&&f[1]<0&&f[3]!==v&&!W[f[3]].endsWith('い')).sort((a,b)=>SIM[b[3]][v]-SIM[a[3]][v])[0];if(f&&!W[v].endsWith('い'))o.push([{y:m.he.n?X.ううん:X.うん,f:[-1,-1,-1,v],d:no,p,e,j:X.けれど},{f:[-1,-1,f[2],f[3]],d:no,p,e:{...e,n:true}}])}
+    if(i!=null||isQ(m.hd[0]))mk([-1,-1,-1,v],no,{...e,n:true})}
+  $('sug').replaceChildren(...o.map(m=>[m].flat()).map(l=>{const b=el('button','',sayAll(l));b.type='button';b.onclick=()=>{l.forEach(m=>send('a',m));turn();draw()};return b}));$('sug').hidden=!o.length}
+// ---- 入力欄 ----
+const IDS=['ye','ti','as','su','pa','pl','ao','ob','pr'],BOX=['past','neg','ask'],val=i=>+$(i).value;
+const opts=l=>l.map(i=>{const o=el('option','',i<0?'なし':W[i]);o.value=i;return o});
+function made(){const f=['su','pl','ob','pr'].map(val),d=['ti','as','ao'].map(val);let p=val('pa');if(f[0]<0)d[1]=-1;if(f[2]<0)d[2]=-1;if(f[0]===X.誰&&p===P.は)p=P.が;
+  return{y:val('ye'),f,d,p,e:{n:$('neg').checked,t:$('past').checked,q:$('ask').checked||[...f,d[0]].some(isQ)}}}
+// 選んだ主語・場所・目的語に合う述語を先に並べる
+function preds(){const q=['su','pl','ob'].map(val),old=val('pr'),g=(n,l)=>{const e=document.createElement('optgroup');e.label=n;e.append(...opts(l));return e},y=[...new Set(fit([...q,-1]).map(f=>f[3]))],n=L.述語.filter(v=>!y.includes(v));
+  $('pr').replaceChildren(...(y.length?[g('合う述語',y)]:[]),...(n.length?[g('変わった文になる述語',n)]:[]));$('pr').value=y.includes(old)||!y.length&&n.includes(old)?old:(y[0]??n[0])}
+function show(){const f=['su','ob'].map(val);$('pa').disabled=$('as').disabled=f[0]<0;$('ao').disabled=f[1]<0;$('pre').textContent=sayAll([...pend,made()]);$('join').disabled=pend.length>2;$('undo').disabled=!pend.length}
+function start(){const id=w=>W.indexOf(w);log=[];pend=[];if(ai()){topic();return draw()}send('a',{f:[id('犬'),id('庭'),-1,id('走る')],d:[id('昨日'),id('小さい'),-1],p:P.が,e:{n:false,t:true,q:false}});reply();draw()}
+function plain(){for(const i of ['ye','ti','as','pl','ao','ob'])$(i).value=-1;for(const i of BOX)$(i).checked=false;preds();show()}
+$('su').onchange=$('pl').onchange=$('ob').onchange=()=>{preds();show()};
+$('ti').onchange=()=>{const w=W[val('ti')];if(w==='昨日')$('past').checked=true;if(w==='明日'||w==='毎日')$('past').checked=false;show()};
+for(const i of ['ye','as','pa','ao','pr',...BOX])$(i).onchange=show;
+$('plain').onclick=()=>{if(W.length){$('su').value=-1;pend=[];plain()}};
+// いまの文を接続語で閉じて、次の文を作る
+$('join').onclick=()=>{if(!W.length||pend.length>2)return;const j=+$('cj').value,m=made();m.e.q=false;if(j===X.て||j===X.と)m.e.t=false;pend.push({...m,j});$('su').value=-1;plain()};
+$('undo').onclick=()=>{pend.pop();show()};
+$('f').onsubmit=e=>{e.preventDefault();if(!W.length)return;for(const m of [...pend,made()])send('a',m);pend=[];turn();draw();plain()};
+$('auto').onclick=()=>{if(log.length){reply('a');turn();draw()}};
+$('skip').onclick=()=>{if(W.length){topic();draw()}};
+$('mode').onchange=()=>{$('mk').open=!ai();if(!W.length)return;$('su').value=ai()?-1:W.indexOf('猫');plain();if(ai()&&!log[log.length-1]?.he.q)lead();draw()};
+$('reset').onclick=()=>{if(W.length)start()};
+const ui=()=>{$('nv').textContent=$('noise').value+'倍';$('list').classList.toggle('hide',!$('tr').checked)};
+$('noise').oninput=$('tr').onchange=ui;
+const boot=async st=>{try{const j=await(await fetch('play.json')).json(),b=atob(j.v),q=new Int16Array(Uint8Array.from(b,c=>c.charCodeAt(0)).buffer);
+  W=j.words;F=j.frames;CAUSE=j.cause;ADJ=j.adj;TR=j.trule;PEOPLE=new Set(j.people);USER=W.indexOf('私');AI=W.indexOf('あなた');
+  for(const c of 'はがもでへを')P[c]=W.indexOf(c);for(const c of ['うん','ううん','誰','何','どこ','いつ','ない','た','か','そして','だ','けれど','から','と','て'])X[c]=W.indexOf(c);
+  const u=k=>[...new Set(F.map(f=>f[k]))].filter(i=>i>=0);
+  L={返事:[X.うん,X.ううん,X.けれど,X.そして,X.だ,X.から],接続:[X.けれど,X.から,X.と,X.て],時間:[...j.times,X.いつ],形容詞:[...new Set(Object.values(ADJ).flat())],主語:[...u(0),X.誰],助詞:Object.values(P),場所:[...u(1),X.どこ],目的語:[...u(2),X.何],述語:u(3),文末:[X.ない,X.た,X.か]};
+  V=W.map((_,i)=>Float32Array.from(q.subarray(i*D,i*D+D),n=>n/1e4));
+  const mean=new Float32Array(D);V.forEach(v=>v.forEach((n,i)=>mean[i]+=n/V.length));C=V.map(v=>v.map((n,i)=>n-mean[i]));SIM=C.map(a=>C.map(b=>cos(a,b)));
+  if(st?.ver!==6)st=null;
+  const wh={ti:X.いつ,su:X.誰,pl:X.どこ,ob:X.何},fill=(i,l)=>$(i).append(...opts([-1,...(wh[i]!=null?[wh[i]]:[]),...l.filter(x=>x!==wh[i])]));
+  $('ye').append(...opts([-1,X.うん,X.ううん,X.けれど,X.そして]),(()=>{const o=el('option','','だから');o.value=DAKARA;return o})());$('cj').append(...L.接続.map(i=>{const o=el('option','','〜'+W[i]);o.value=i;return o}));fill('ti',L.時間);fill('as',L.形容詞);fill('ao',L.形容詞);fill('su',L.主語);fill('pl',L.場所);fill('ob',L.目的語);$('pa').append(...opts([P.は,P.が,P.も]));
+  $('su').value=ai()?-1:W.indexOf('猫');plain();
+  if(st){$('mode').value=st.mode;$('mk').open=st.open;pend=st.pend||[];IDS.forEach((n,i)=>{if(n!=='pr')$(n).value=st.k[i]});preds();$('pr').value=st.k[8];BOX.forEach((n,i)=>$(n).checked=st.b[i]);show()}
+  if(st?.log?.length){log=st.log;$('noise').value=st.noise;$('tr').checked=st.tr;draw()}else start();ui()
+  }catch(e){console.error(e);$('list').textContent='数値を読み込めませんでした。ページを開き直してください。'}};
+window.App.play={state:()=>({ver:6,pend,mode:$('mode').value,open:$('mk').open,log,k:IDS.map(i=>$(i).value),b:BOX.map(i=>$(i).checked),noise:$('noise').value,tr:$('tr').checked}),boot};
+}</script>
+<script>{
+const $=i=>document.getElementById(i),A=window.App,VS=['course','play','voice'],F=['v1','v2','v3','v4','v5'];let started=false,ps=null;
+const draft=()=>F.map(i=>$(i).value);
+function view(){const v=VS.includes(location.hash.slice(1))?location.hash.slice(1):'course';VS.forEach(i=>$(i).hidden=i!==v);
+  document.querySelectorAll('#bar nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(v==='play'&&!started){started=true;A.play.boot(ps)}}
+addEventListener('hashchange',view);
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a){e.preventDefault();location.hash=a.hash;view()}});
+for(const i of F)$(i).oninput=()=>{try{localStorage.setItem('ai-kotoba-voice',JSON.stringify(draft()))}catch(e){}};
+$('copy').onclick=async()=>{const q=['何がわかりましたか','AIへの見方は変わりましたか','わかりにくかったところ','誰かに見せたいか','困ったこと・直してほしいこと'],d=draft();
+  if(!d.some(x=>x.trim())){$('copied').textContent='まだ何も入力されていません。';return}
+  const t='【AIの言葉 β版の感想】\n'+q.map((x,i)=>d[i].trim()?`■${x}\n${d[i].trim()}`:'').filter(Boolean).join('\n');$('vt').value=t;$('vl').hidden=false;
+  try{await navigator.clipboard.writeText(t);$('copied').textContent='コピーしました。'}catch(e){$('copied').textContent='自動でコピーできませんでした。下の文章を長押しか選択でコピーしてください。';$('vt').select()}};
+const go=st=>{let d=st?.voice;if(!d)try{d=JSON.parse(localStorage.getItem('ai-kotoba-voice'))}catch(e){}
+  if(Array.isArray(d))F.forEach((i,k)=>$(i).value=d[k]||'');ps=st?.play||null;A.course.boot(st?.course);view()};
+const h=window.claude?.hot;h?.snapshot?.(()=>({course:A.course.state(),play:started?A.play.state():ps,voice:draft()}));h?.ready?h.ready(go):go(h?.data);
+}</script>
+<script>{
+// オフライン対応と、ホーム画面への追加の案内
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const $=i=>document.getElementById(i),app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+let hid=false,ask=null;try{hid=localStorage.getItem('ai-kotoba-add')==='no'}catch(e){}
+const show=t=>{if(!app&&!hid){$('how').textContent=t;$('add').hidden=false}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('yes').hidden=false;show('ホーム画面に追加すると、アプリとして開けます。')});
+addEventListener('appinstalled',()=>$('add').hidden=true);
+if(ios)show('Safariの共有ボタンから「ホーム画面に追加」を選ぶと、アプリとして開けます。');
+$('yes').onclick=async()=>{if(!ask)return;const a=ask;ask=null;$('add').hidden=true;await a.prompt()};
+$('no').onclick=()=>{hid=true;$('add').hidden=true;try{localStorage.setItem('ai-kotoba-add','no')}catch(e){}};
+}</script></body></html>
